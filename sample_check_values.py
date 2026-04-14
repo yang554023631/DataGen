@@ -72,3 +72,57 @@ if errors == 0:
     print(f"✅ All {checked} samples pass: impression > click > conversion")
 else:
     print(f"❌ {errors} errors found")
+
+# Calculate overall CTR and CVR using aggregation
+print("\n" + "=" * 85)
+print("Overall CTR and CVR calculation:")
+print("-" * 85)
+
+# Use terms aggregation to sum data_value by data_type
+aggs_query = {
+    "size": 0,
+    "aggs": {
+        "by_data_type": {
+            "terms": {"field": "data_type"},
+            "aggs": {
+                "sum_value": {"sum": {"field": "data_value"}}
+            }
+        }
+    }
+}
+
+agg_result = es.search(index=INDICES['ad_stat_data'], body=aggs_query)
+sums = {}
+for bucket in agg_result['aggregations']['by_data_type']['buckets']:
+    sums[bucket['key']] = bucket['sum_value']['value']
+
+total_impressions = sums.get(1, 0)  # DataType.IMPRESSION = 1
+total_clicks = sums.get(2, 0)       # DataType.CLICK = 2
+total_conversions = sums.get(4, 0) # DataType.CONVERSION = 4
+
+print(f"Total impressions: {int(total_impressions):,}")
+print(f"Total clicks:      {int(total_clicks):,}")
+print(f"Total conversions: {int(total_conversions):,}")
+print()
+
+if total_impressions > 0:
+    overall_ctr = (total_clicks / total_impressions) * 100
+    print(f"Overall CTR: {overall_ctr:.4f}%")
+    if 0.5 <= overall_ctr <= 4.0:
+        print(f"✅ CTR is within expected range (0.5% - 4.0%)")
+    else:
+        print(f"❌ CTR is OUT of expected range (0.5% - 4.0%)")
+else:
+    print("⚠️ No impression data found")
+
+if total_clicks > 0:
+    overall_cvr = (total_conversions / total_clicks) * 100
+    print(f"\nOverall CVR: {overall_cvr:.4f}%")
+    if 1.0 <= overall_cvr <= 5.0:
+        print(f"✅ CVR is within expected range (1% - 5%)")
+    else:
+        print(f"❌ CVR is OUT of expected range (1% - 5%)")
+else:
+    print("\n⚠️ No click data found")
+
+print("=" * 85)

@@ -86,46 +86,47 @@ class AdStatDataGenerator:
                                 "is_deleted": IS_DELETED
                             })
 
-                            # 2. Click - 2% probability, click_val < impression_val
-                            click_val = None
-                            if random.random() < 0.02:  # 2% click through rate
-                                max_click = min(DATA_VALUE_MAX[DataType.CLICK], impression_val - 1)
-                                click_val = random.randint(
-                                    DATA_VALUE_MIN[DataType.CLICK],
-                                    max_click
-                                )
-                                result.append({
-                                    "advertiser_id": creative['advertiser_id'],
-                                    "advertiser_status": creative['advertiser_status'],
-                                    "campaign_id": creative['campaign_id'],
-                                    "ad_group_id": creative['ad_group_id'],
-                                    "creative_id": creative['creative_id'],
-                                    "data_date": date.isoformat(),
-                                    "data_hour": hour,
-                                    "data_type": DataType.CLICK,
-                                    "data_value": click_val,
-                                    "is_deleted": IS_DELETED
-                                })
+                            # 2. Click - calculate by CTR proportional to impressions
+                            # CTR ranges from 0.5% to 4% (random uniform distribution)
+                            ctr = random.uniform(0.005, 0.04)
+                            click_val = int(impression_val * ctr)
+                            if click_val < 1:
+                                click_val = 1  # Guarantee at least one click
+                            # Boundary check: click < impression
+                            click_val = min(click_val, impression_val - 1)
+                            result.append({
+                                "advertiser_id": creative['advertiser_id'],
+                                "advertiser_status": creative['advertiser_status'],
+                                "campaign_id": creative['campaign_id'],
+                                "ad_group_id": creative['ad_group_id'],
+                                "creative_id": creative['creative_id'],
+                                "data_date": date.isoformat(),
+                                "data_hour": hour,
+                                "data_type": DataType.CLICK,
+                                "data_value": click_val,
+                                "is_deleted": IS_DELETED
+                            })
 
-                            # 3. Conversion - only if click exists, 5% probability, conversion_val < click_val
-                            if click_val is not None and random.random() < 0.05:  # 5% conversion rate given click
-                                max_conv = min(DATA_VALUE_MAX[DataType.CONVERSION], click_val - 1)
-                                conv_val = random.randint(
-                                    DATA_VALUE_MIN[DataType.CONVERSION],
-                                    max_conv
-                                )
-                                result.append({
-                                    "advertiser_id": creative['advertiser_id'],
-                                    "advertiser_status": creative['advertiser_status'],
-                                    "campaign_id": creative['campaign_id'],
-                                    "ad_group_id": creative['ad_group_id'],
-                                    "creative_id": creative['creative_id'],
-                                    "data_date": date.isoformat(),
-                                    "data_hour": hour,
-                                    "data_type": DataType.CONVERSION,
-                                    "data_value": conv_val,
-                                    "is_deleted": IS_DELETED
-                                })
+                            # 3. Conversion - calculate by CVR proportional to clicks
+                            # CVR ranges from 1% to 5% (random uniform distribution)
+                            cvr = random.uniform(0.01, 0.05)
+                            conv_val = int(click_val * cvr)
+                            if conv_val < 1:
+                                conv_val = 1  # Guarantee at least one conversion
+                            # Boundary check: conversion < click
+                            conv_val = min(conv_val, click_val - 1)
+                            result.append({
+                                "advertiser_id": creative['advertiser_id'],
+                                "advertiser_status": creative['advertiser_status'],
+                                "campaign_id": creative['campaign_id'],
+                                "ad_group_id": creative['ad_group_id'],
+                                "creative_id": creative['creative_id'],
+                                "data_date": date.isoformat(),
+                                "data_hour": hour,
+                                "data_type": DataType.CONVERSION,
+                                "data_value": conv_val,
+                                "is_deleted": IS_DELETED
+                            })
 
                             # 4. Cost - always generated, independent
                             cost_val = random.randint(
