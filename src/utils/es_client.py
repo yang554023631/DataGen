@@ -29,11 +29,13 @@ def clear_all_indices(es: ESClient, indices: Dict[str, str]) -> None:
     client = es.get_client()
     for index_name in indices.values():
         if client.indices.exists(index=index_name):
-            # Delete by query 删除所有文档
+            # Delete by query 删除所有文档，增加超时时间，忽略版本冲突继续删除
             client.delete_by_query(
                 index=index_name,
                 query={"match_all": {}},
-                refresh=True
+                refresh=True,
+                request_timeout=300,
+                conflicts="proceed"
             )
 
 

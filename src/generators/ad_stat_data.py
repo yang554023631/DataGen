@@ -68,11 +68,31 @@ class AdStatDataGenerator:
                     # Generate 24 hours, roughly 1/3 of hours have data (makes it more natural)
                     for hour in range(24):
                         if random.random() < 0.33:
-                            # For each hour, three data types
-                            for data_type in [DataType.IMPRESSION, DataType.CLICK, DataType.COST]:
-                                value = random.randint(
-                                    DATA_VALUE_MIN[data_type],
-                                    DATA_VALUE_MAX[data_type]
+                            # 1. Impression (exposure) - always generated
+                            impression_val = random.randint(
+                                DATA_VALUE_MIN[DataType.IMPRESSION],
+                                DATA_VALUE_MAX[DataType.IMPRESSION]
+                            )
+                            result.append({
+                                "advertiser_id": creative['advertiser_id'],
+                                "advertiser_status": creative['advertiser_status'],
+                                "campaign_id": creative['campaign_id'],
+                                "ad_group_id": creative['ad_group_id'],
+                                "creative_id": creative['creative_id'],
+                                "data_date": date.isoformat(),
+                                "data_hour": hour,
+                                "data_type": DataType.IMPRESSION,
+                                "data_value": impression_val,
+                                "is_deleted": IS_DELETED
+                            })
+
+                            # 2. Click - 2% probability, click_val < impression_val
+                            click_val = None
+                            if random.random() < 0.02:  # 2% click through rate
+                                max_click = min(DATA_VALUE_MAX[DataType.CLICK], impression_val - 1)
+                                click_val = random.randint(
+                                    DATA_VALUE_MIN[DataType.CLICK],
+                                    max_click
                                 )
                                 result.append({
                                     "advertiser_id": creative['advertiser_id'],
@@ -82,10 +102,48 @@ class AdStatDataGenerator:
                                     "creative_id": creative['creative_id'],
                                     "data_date": date.isoformat(),
                                     "data_hour": hour,
-                                    "data_type": data_type,
-                                    "data_value": value,
+                                    "data_type": DataType.CLICK,
+                                    "data_value": click_val,
                                     "is_deleted": IS_DELETED
                                 })
+
+                            # 3. Conversion - only if click exists, 5% probability, conversion_val < click_val
+                            if click_val is not None and random.random() < 0.05:  # 5% conversion rate given click
+                                max_conv = min(DATA_VALUE_MAX[DataType.CONVERSION], click_val - 1)
+                                conv_val = random.randint(
+                                    DATA_VALUE_MIN[DataType.CONVERSION],
+                                    max_conv
+                                )
+                                result.append({
+                                    "advertiser_id": creative['advertiser_id'],
+                                    "advertiser_status": creative['advertiser_status'],
+                                    "campaign_id": creative['campaign_id'],
+                                    "ad_group_id": creative['ad_group_id'],
+                                    "creative_id": creative['creative_id'],
+                                    "data_date": date.isoformat(),
+                                    "data_hour": hour,
+                                    "data_type": DataType.CONVERSION,
+                                    "data_value": conv_val,
+                                    "is_deleted": IS_DELETED
+                                })
+
+                            # 4. Cost - always generated, independent
+                            cost_val = random.randint(
+                                DATA_VALUE_MIN[DataType.COST],
+                                DATA_VALUE_MAX[DataType.COST]
+                            )
+                            result.append({
+                                "advertiser_id": creative['advertiser_id'],
+                                "advertiser_status": creative['advertiser_status'],
+                                "campaign_id": creative['campaign_id'],
+                                "ad_group_id": creative['ad_group_id'],
+                                "creative_id": creative['creative_id'],
+                                "data_date": date.isoformat(),
+                                "data_hour": hour,
+                                "data_type": DataType.COST,
+                                "data_value": cost_val,
+                                "is_deleted": IS_DELETED
+                            })
                 date += timedelta(days=1)
 
         return result

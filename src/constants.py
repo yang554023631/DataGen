@@ -41,6 +41,7 @@ class DataType:
     IMPRESSION = 1      # 曝光
     CLICK = 2           # 点击
     COST = 3            # 消费
+    CONVERSION = 4      # 转化
 
 # 受众类型
 class AudienceType:
@@ -89,12 +90,14 @@ CREATIVE_MAX_PER_ADGROUP = 3
 DATA_VALUE_MIN = {
     DataType.IMPRESSION: 100,
     DataType.CLICK: 10,
-    DataType.COST: 100,
+    DataType.COST: 1,
+    DataType.CONVERSION: 1,
 }
 DATA_VALUE_MAX = {
     DataType.IMPRESSION: 100000,
     DataType.CLICK: 10000,
-    DataType.COST: 100000,
+    DataType.COST: 100,
+    DataType.CONVERSION: 1000,
 }
 
 # 日期范围：最近365天
