@@ -82,14 +82,8 @@ class AdStatAudienceGenerator:
         result: List[Dict[str, Any]] = []
         total_value = stat_record['data_value']
 
-        # For each audience type, split the total and generate records
-        for audience_type in [AudienceType.GENDER, AudienceType.AGE, AudienceType.OS, AudienceType.INTEREST]:
-            tags = AUDIENCE_TAG_VALUES[audience_type]
-            num_tags = len(tags)
-            # Split total to tags
-            values = split_total(total_value, num_tags)
-
-            # Generate a record per tag
+        def generate_records(audience_type: int, tags: List[int], values: List[int]) -> None:
+            """Generate records for a given audience type"""
             for tag, value in zip(tags, values):
                 result.append({
                     "advertiser_id": stat_record['advertiser_id'],
@@ -105,6 +99,56 @@ class AdStatAudienceGenerator:
                     "data_value": value,
                     "is_deleted": IS_DELETED
                 })
+
+        # 1. Generate independent audience types (GENDER, AGE, INTEREST)
+        for audience_type in [AudienceType.GENDER, AudienceType.AGE, AudienceType.INTEREST]:
+            tags = AUDIENCE_TAG_VALUES[audience_type]
+            values = split_total(total_value, len(tags))
+            generate_records(audience_type, tags, values)
+
+        # 2. Generate OS and OS_VERSION (linked)
+        os_tags = AUDIENCE_TAG_VALUES[AudienceType.OS]
+        os_values = split_total(total_value, len(os_tags))
+        generate_records(AudienceType.OS, os_tags, os_values)
+
+        # Map OS values to tag values: os_value_map[tag] = value
+        os_value_map = dict(zip(os_tags, os_values))
+
+        # Split iOS versions (tags start with 1: 11, 12, 13)
+        ios_tags = [t for t in AUDIENCE_TAG_VALUES[AudienceType.OS_VERSION] if str(t).startswith('1')]
+        ios_total = os_value_map.get(1, 0)
+        if ios_total > 0:
+            ios_values = split_total(ios_total, len(ios_tags))
+            generate_records(AudienceType.OS_VERSION, ios_tags, ios_values)
+
+        # Split Android versions (tags start with 2: 21, 22, 23, 24, 25)
+        android_tags = [t for t in AUDIENCE_TAG_VALUES[AudienceType.OS_VERSION] if str(t).startswith('2')]
+        android_total = os_value_map.get(2, 0)
+        if android_total > 0:
+            android_values = split_total(android_total, len(android_tags))
+            generate_records(AudienceType.OS_VERSION, android_tags, android_values)
+
+        # 3. Generate COUNTRY and CITY (linked)
+        country_tags = AUDIENCE_TAG_VALUES[AudienceType.COUNTRY]
+        country_values = split_total(total_value, len(country_tags))
+        generate_records(AudienceType.COUNTRY, country_tags, country_values)
+
+        # Map country values to tag values
+        country_value_map = dict(zip(country_tags, country_values))
+
+        # Split China cities (tags start with 2: 2001-2015)
+        china_tags = [t for t in AUDIENCE_TAG_VALUES[AudienceType.CITY] if str(t).startswith('2')]
+        china_total = country_value_map.get(101, 0)
+        if china_total > 0:
+            china_values = split_total(china_total, len(china_tags))
+            generate_records(AudienceType.CITY, china_tags, china_values)
+
+        # Split US cities (tags start with 3: 3001-3005)
+        us_tags = [t for t in AUDIENCE_TAG_VALUES[AudienceType.CITY] if str(t).startswith('3')]
+        us_total = country_value_map.get(102, 0)
+        if us_total > 0:
+            us_values = split_total(us_total, len(us_tags))
+            generate_records(AudienceType.CITY, us_tags, us_values)
 
         return result
 

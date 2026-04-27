@@ -145,6 +145,42 @@ class AdStatDataGenerator:
                                 "data_value": cost_val,
                                 "is_deleted": IS_DELETED
                             })
+
+                            # 5. Reach - unique users, calculated from impression and frequency
+                            # Frequency typically ranges from 1.0 to 10.0
+                            frequency = random.uniform(1.0, 10.0)
+                            # Reach = Impression / Frequency (integer)
+                            reach_val = max(1, int(impression_val / frequency))
+                            result.append({
+                                "advertiser_id": creative['advertiser_id'],
+                                "advertiser_status": creative['advertiser_status'],
+                                "campaign_id": creative['campaign_id'],
+                                "ad_group_id": creative['ad_group_id'],
+                                "creative_id": creative['creative_id'],
+                                "data_date": date.isoformat(),
+                                "data_hour": hour,
+                                "data_type": DataType.REACH,
+                                "data_value": reach_val,
+                                "is_deleted": IS_DELETED
+                            })
+
+                            # 6. Frequency - average impressions per user
+                            # Recalculate to ensure Impression ≈ Reach × Frequency within 5% margin
+                            actual_frequency = impression_val / reach_val
+                            # Store as integer by scaling (multiply by 100 to preserve 2 decimal places)
+                            frequency_val = int(actual_frequency * 100)
+                            result.append({
+                                "advertiser_id": creative['advertiser_id'],
+                                "advertiser_status": creative['advertiser_status'],
+                                "campaign_id": creative['campaign_id'],
+                                "ad_group_id": creative['ad_group_id'],
+                                "creative_id": creative['creative_id'],
+                                "data_date": date.isoformat(),
+                                "data_hour": hour,
+                                "data_type": DataType.FREQUENCY,
+                                "data_value": frequency_val,
+                                "is_deleted": IS_DELETED
+                            })
                 date += timedelta(days=1)
 
         return result

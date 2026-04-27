@@ -12,7 +12,8 @@ from typing import List, Dict, Any
 from constants import (
     AdvertiserStatus,
     IS_DELETED,
-    ADVERTISER_COUNT
+    ADVERTISER_COUNT,
+    INDUSTRY_LIST
 )
 from utils.random_name import generate_random_name
 
@@ -34,6 +35,7 @@ class AdvertiserGenerator:
             "advertiser_id": self.next_id,
             "advertiser_name": generate_random_name(),
             "status": status,
+            "industry": random.choice(INDUSTRY_LIST),
             "is_deleted": IS_DELETED,
             "created_at": created_at.isoformat(),
             "updated_at": updated_at.isoformat()
